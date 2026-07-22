@@ -1,0 +1,379 @@
+:root {
+    --ink: #151816;
+    --muted: #626962;
+    --line: #dfe5dd;
+    --paper: #ffffff;
+    --soft: #f5f7f2;
+    --green: #0f7b55;
+    --green-strong: #075f40;
+    --gold: #b7791f;
+    --red: #b42318;
+    --shadow: 0 16px 45px rgba(16, 24, 40, 0.10);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    min-height: 48px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ink);
+    color: white;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+input {
+    width: 100%;
+    min-height: 50px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--ink);
+    background: white;
+    outline: none;
+}
+
+input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(15, 123, 85, 0.14);
+}
+
+.app-shell {
+    min-height: 100vh;
+}
+
+.create-view,
+.join-view {
+    width: min(100%, 520px);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+}
+
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--green);
+    color: white;
+    font-size: 14px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.08;
+    letter-spacing: 0;
+}
+
+.muted {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.45;
+}
+
+.form-panel {
+    display: grid;
+    gap: 14px;
+}
+
+.form-panel label {
+    display: grid;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.primary-button {
+    background: var(--green);
+}
+
+.secondary-button {
+    background: var(--soft);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+
+.top-strip,
+.auction-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.top-strip {
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+}
+
+.label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: 0;
+}
+
+.auction-view {
+    min-height: 100vh;
+    padding: 14px 14px 190px;
+    background: white;
+}
+
+.auction-header {
+    align-items: center;
+    min-height: 56px;
+    border-bottom: 1px solid var(--line);
+}
+
+.auction-header strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 17px;
+}
+
+.amount-stage {
+    min-height: 48vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.current-amount {
+    max-width: 100%;
+    font-size: clamp(48px, 15vw, 112px);
+    line-height: 0.98;
+    letter-spacing: 0;
+    word-break: break-word;
+}
+
+.bidder-name {
+    max-width: 100%;
+    font-size: clamp(25px, 7vw, 52px);
+    font-weight: 950;
+    line-height: 1.05;
+    letter-spacing: 0;
+    word-break: break-word;
+}
+
+.status-pill {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--soft);
+    color: var(--green-strong);
+    font-weight: 850;
+}
+
+.winner-band {
+    margin: 0 auto 18px;
+    padding: 18px;
+    border-radius: 8px;
+    background: #fff8e6;
+    border: 1px solid #f3d48a;
+    text-align: center;
+}
+
+.winner-band span {
+    display: block;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.winner-band strong {
+    display: block;
+    margin-top: 6px;
+    font-size: clamp(30px, 10vw, 64px);
+    line-height: 1.05;
+    word-break: break-word;
+}
+
+.share-panel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin: 12px 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--soft);
+}
+
+.recent-panel {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.recent-title {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+#recentBids {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+#recentBids li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+}
+
+#recentBids strong,
+#recentBids span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.bottom-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: grid;
+    gap: 10px;
+    padding: 12px max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
+
+.quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.quick-grid button {
+    background: var(--green);
+}
+
+.custom-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px;
+    gap: 10px;
+}
+
+.custom-row button {
+    background: var(--ink);
+}
+
+.admin-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-actions button {
+    padding-inline: 8px;
+    background: var(--green);
+    white-space: normal;
+}
+
+.admin-actions .lock-button {
+    background: var(--red);
+}
+
+.toast {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 166px;
+    z-index: 10;
+    padding: 13px 14px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: white;
+    font-weight: 800;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+@media (min-width: 760px) {
+    .auction-view {
+        padding-inline: 28px;
+        padding-bottom: 150px;
+    }
+
+    .bottom-actions {
+        width: min(720px, calc(100% - 32px));
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        bottom: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+    }
+
+    .quick-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .toast {
+        width: min(520px, calc(100% - 32px));
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+    }
+}
