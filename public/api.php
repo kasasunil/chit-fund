@@ -49,8 +49,26 @@ function db(): PDO
         respond(['ok' => false, 'error' => 'Database schema is missing.'], 500);
     }
     $pdo->exec($schema);
+    ensure_columns($pdo);
 
     return $pdo;
+}
+
+function ensure_columns(PDO $pdo): void
+{
+    $columns = $pdo->query('PRAGMA table_info(sessions)')->fetchAll();
+    $existing = array_flip(array_column($columns, 'name'));
+    $required = [
+        'status_expires_at' => 'ALTER TABLE sessions ADD COLUMN status_expires_at TEXT',
+        'started' => 'ALTER TABLE sessions ADD COLUMN started INTEGER NOT NULL DEFAULT 0',
+        'started_at' => 'ALTER TABLE sessions ADD COLUMN started_at TEXT',
+    ];
+
+    foreach ($required as $column => $sql) {
+        if (!isset($existing[$column])) {
+            $pdo->exec($sql);
+        }
+    }
 }
 
 function clean_text(mixed $value, int $maxLength): string
@@ -107,6 +125,19 @@ function public_state(PDO $pdo, array $session, ?string $adminToken = null): arr
     );
     $bids->execute([$session['id']]);
 
+    $statusMessage = (string)$session['status_message'];
+    if (!empty($session['status_expires_at']) && strtotime((string)$session['status_expires_at']) <= time()) {
+        if ((bool)$session['locked']) {
+            $statusMessage = 'Auction locked';
+        } elseif (!(bool)$session['started']) {
+            $statusMessage = 'Waiting to start';
+        } elseif (!empty($session['current_bidder_name'])) {
+            $statusMessage = 'Auction running';
+        } else {
+            $statusMessage = 'Auction started';
+        }
+    }
+
     return [
         'ok' => true,
         'session' => [
@@ -114,7 +145,9 @@ function public_state(PDO $pdo, array $session, ?string $adminToken = null): arr
             'chitAmount' => (int)$session['chit_amount'],
             'currentAmount' => (int)$session['current_amount'],
             'currentBidderName' => $session['current_bidder_name'],
-            'statusMessage' => $session['status_message'],
+            'statusMessage' => $statusMessage,
+            'started' => (bool)$session['started'],
+            'startedAt' => $session['started_at'],
             'locked' => (bool)$session['locked'],
             'winnerName' => $session['winner_name'],
             'version' => (int)$session['version'],
@@ -140,7 +173,7 @@ try {
             'INSERT INTO sessions (code, admin_token, chit_amount, current_amount, status_message)
              VALUES (?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$code, $token, $chitAmount, $openingAmount, 'Auction ready']);
+        $stmt->execute([$code, $token, $chitAmount, $openingAmount, 'Waiting to start']);
 
         $session = session_by_code($pdo, $code);
         $base = strtok($_SERVER['HTTP_REFERER'] ?? '', '?');
@@ -237,6 +270,11 @@ try {
             respond(['ok' => false, 'error' => 'Auction is locked.'], 423);
         }
 
+        if (!(bool)$session['started']) {
+            $pdo->rollBack();
+            respond(['ok' => false, 'error' => 'Auction has not started yet.'], 423);
+        }
+
         if ((int)$session['version'] !== $clientVersion) {
             $pdo->rollBack();
             respond([
@@ -255,8 +293,9 @@ try {
 
         $update = $pdo->prepare(
             'UPDATE sessions
-             SET current_amount = ?, current_bidder_id = ?, current_bidder_name = ?, status_message = ?, version = ?, updated_at = CURRENT_TIMESTAMP
-             WHERE id = ? AND version = ? AND locked = 0'
+             SET current_amount = ?, current_bidder_id = ?, current_bidder_name = ?, status_message = ?, status_expires_at = NULL,
+                 version = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND version = ? AND locked = 0 AND started = 1'
         );
         $update->execute([$newAmount, $participantId, $participant['name'], 'Auction running', $newVersion, $session['id'], $clientVersion]);
         if ($update->rowCount() !== 1) {
@@ -290,7 +329,20 @@ try {
         $pdo->beginTransaction();
         $session = session_by_code($pdo, strtoupper($code));
 
-        if ($adminAction === 'lock') {
+        if ($adminAction === 'start') {
+            if ((bool)$session['locked']) {
+                $pdo->rollBack();
+                respond(['ok' => false, 'error' => 'Auction is already locked.'], 423);
+            }
+            $newVersion = (int)$session['version'] + 1;
+            $stmt = $pdo->prepare(
+                'UPDATE sessions
+                 SET started = 1, started_at = COALESCE(started_at, CURRENT_TIMESTAMP), status_message = ?,
+                     status_expires_at = datetime("now", "+3 seconds"), version = ?, updated_at = CURRENT_TIMESTAMP
+                 WHERE id = ?'
+            );
+            $stmt->execute(['Auction started', $newVersion, $session['id']]);
+        } elseif ($adminAction === 'lock') {
             if (!$session['current_bidder_id']) {
                 $pdo->rollBack();
                 respond(['ok' => false, 'error' => 'No bid has been placed yet.'], 422);
@@ -299,7 +351,7 @@ try {
             $stmt = $pdo->prepare(
                 'UPDATE sessions
                  SET locked = 1, winner_participant_id = current_bidder_id, winner_name = current_bidder_name,
-                     status_message = ?, version = ?, updated_at = CURRENT_TIMESTAMP
+                     status_message = ?, status_expires_at = NULL, version = ?, updated_at = CURRENT_TIMESTAMP
                  WHERE id = ?'
             );
             $stmt->execute(['Auction locked', $newVersion, $session['id']]);
@@ -308,10 +360,14 @@ try {
                 $pdo->rollBack();
                 respond(['ok' => false, 'error' => 'Auction is already locked.'], 423);
             }
+            if (!(bool)$session['started']) {
+                $pdo->rollBack();
+                respond(['ok' => false, 'error' => 'Start the auction first.'], 423);
+            }
             $newVersion = (int)$session['version'] + 1;
             $stmt = $pdo->prepare(
                 'UPDATE sessions
-                 SET status_message = ?, version = ?, updated_at = CURRENT_TIMESTAMP
+                 SET status_message = ?, status_expires_at = datetime("now", "+10 seconds"), version = ?, updated_at = CURRENT_TIMESTAMP
                  WHERE id = ?'
             );
             $stmt->execute([$labels[$adminAction], $newVersion, $session['id']]);

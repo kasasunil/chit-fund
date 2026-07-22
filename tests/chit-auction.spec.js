@@ -36,6 +36,7 @@ test('admin can create a session and member can join from share link', async ({ 
   await member.getByRole('button', { name: 'Join now' }).click();
   await expect(member.getByText('₹0')).toBeVisible();
   await expect(member.getByRole('button', { name: '+₹1,000' })).toBeVisible();
+  await expect(member.getByRole('button', { name: '+₹1,000' })).toBeDisabled();
 });
 
 test('member bid updates amount, bidder name, admin calls, and lock winner', async ({ page, baseURL }) => {
@@ -46,14 +47,22 @@ test('member bid updates amount, bidder name, admin calls, and lock winner', asy
   await page.getByLabel('Your name').fill('Lakshmi');
   await page.getByLabel('Phone number').fill('9000000001');
   await page.getByRole('button', { name: 'Join now' }).click();
+  await expect(page.getByRole('button', { name: '+₹5,000' })).toBeDisabled();
+
+  const admin = await page.context().newPage();
+  await admin.goto(session.adminUrl);
+  await admin.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 2500 });
+  await expect(page.locator('#startOverlay')).toBeHidden({ timeout: 4000 });
+  await expect(page.getByRole('button', { name: '+₹5,000' })).toBeEnabled();
+
   await page.getByRole('button', { name: '+₹5,000' }).click();
   await expect(page.locator('#currentAmount')).toHaveText('₹5,000');
   await expect(page.locator('#bidderName')).toHaveText('Lakshmi');
 
-  const admin = await page.context().newPage();
-  await admin.goto(session.adminUrl);
   await admin.getByRole('button', { name: '1st time' }).click();
   await expect(page.locator('#statusMessage')).toHaveText('First time called', { timeout: 2500 });
+  await expect(page.locator('#statusMessage')).not.toHaveText('First time called', { timeout: 12000 });
   await admin.getByRole('button', { name: '2nd time' }).click();
   await expect(page.locator('#statusMessage')).toHaveText('Second time called', { timeout: 2500 });
   await admin.getByRole('button', { name: '3rd time' }).click();
@@ -72,8 +81,26 @@ test('concurrent bids allow only one stale-version update', async ({ baseURL }) 
   const code = session.session.code;
   const first = await joinSession(api, baseURL, code, 'Arun', '9000000011');
   const second = await joinSession(api, baseURL, code, 'Meena', '9000000012');
+  const blockedBid = await api.post(`${baseURL}/api.php?action=bid&session=${code}`, {
+    data: {
+      participantId: first.id,
+      amountDelta: 1000,
+      version: session.session.version,
+      nonce: `before-start-${Date.now()}`
+    }
+  });
+  expect(blockedBid.status()).toBe(423);
 
-  const currentVersion = session.session.version;
+  const startResponse = await api.post(`${baseURL}/api.php?action=admin&session=${code}`, {
+    data: {
+      adminToken: session.adminToken,
+      adminAction: 'start'
+    }
+  });
+  expect(startResponse.ok()).toBeTruthy();
+  const started = await startResponse.json();
+
+  const currentVersion = started.session.version;
   const [bidOne, bidTwo] = await Promise.all([
     api.post(`${baseURL}/api.php?action=bid&session=${code}`, {
       data: {
@@ -111,6 +138,14 @@ test('rapid double tap submits one bid from the phone UI', async ({ page, baseUR
   await page.getByLabel('Your name').fill('Sita');
   await page.getByLabel('Phone number').fill('9000000021');
   await page.getByRole('button', { name: 'Join now' }).click();
+  await api.post(`${baseURL}/api.php?action=admin&session=${session.session.code}`, {
+    data: {
+      adminToken: session.adminToken,
+      adminAction: 'start'
+    }
+  });
+  await expect(page.locator('#startOverlay')).toBeVisible({ timeout: 2500 });
+  await expect(page.locator('#startOverlay')).toBeHidden({ timeout: 4000 });
 
   const bidButton = page.getByRole('button', { name: '+₹1,000' });
   await Promise.allSettled([bidButton.click(), bidButton.click()]);

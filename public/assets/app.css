@@ -214,6 +214,43 @@ h1 {
     font-weight: 850;
 }
 
+.start-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 18px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--green);
+}
+
+.start-overlay strong {
+    font-size: clamp(42px, 16vw, 96px);
+    line-height: 1;
+    letter-spacing: 0;
+}
+
+.start-symbol {
+    width: clamp(94px, 30vw, 180px);
+    height: clamp(94px, 30vw, 180px);
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    border: 8px solid var(--green);
+}
+
+.start-symbol::before {
+    content: "";
+    width: 0;
+    height: 0;
+    margin-left: 10%;
+    border-top: clamp(25px, 8vw, 46px) solid transparent;
+    border-bottom: clamp(25px, 8vw, 46px) solid transparent;
+    border-left: clamp(38px, 12vw, 70px) solid var(--green);
+}
+
 .winner-band {
     margin: 0 auto 18px;
     padding: 18px;
@@ -322,13 +359,18 @@ h1 {
 }
 
 .admin-actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .admin-actions button {
     padding-inline: 8px;
     background: var(--green);
     white-space: normal;
+    font-size: 13px;
+}
+
+.admin-actions .start-button {
+    background: var(--gold);
 }
 
 .admin-actions .lock-button {

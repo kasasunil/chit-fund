@@ -72,6 +72,11 @@
                 <div id="statusMessage" class="status-pill">Auction ready</div>
             </section>
 
+            <section id="startOverlay" class="start-overlay" hidden aria-live="assertive">
+                <div class="start-symbol" aria-hidden="true"></div>
+                <strong>Start</strong>
+            </section>
+
             <section class="winner-band" id="winnerBand" hidden>
                 <span>Locked winner</span>
                 <strong id="winnerName"></strong>
@@ -104,6 +109,7 @@
             </footer>
 
             <footer class="bottom-actions admin-actions" id="adminActions" hidden>
+                <button type="button" data-admin-action="start" class="start-button">Start</button>
                 <button type="button" data-admin-action="first">1st time</button>
                 <button type="button" data-admin-action="second">2nd time</button>
                 <button type="button" data-admin-action="third">3rd time</button>

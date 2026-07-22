@@ -7,6 +7,8 @@ const state = {
     participant: null,
     pending: false,
     lastBidAt: 0,
+    lastStartedAt: null,
+    startOverlayActive: false,
     poller: null,
 };
 
@@ -23,6 +25,7 @@ const els = {
     currentAmount: document.getElementById('currentAmount'),
     bidderName: document.getElementById('bidderName'),
     statusMessage: document.getElementById('statusMessage'),
+    startOverlay: document.getElementById('startOverlay'),
     winnerBand: document.getElementById('winnerBand'),
     winnerName: document.getElementById('winnerName'),
     memberActions: document.getElementById('memberActions'),
@@ -103,6 +106,7 @@ function showOnly(view) {
 }
 
 function render(data) {
+    const previousStartedAt = state.session ? state.session.startedAt : null;
     if (data.session) {
         state.session = data.session;
     }
@@ -113,6 +117,10 @@ function render(data) {
 
     const session = state.session;
     if (!session) return;
+
+    if (session.started && session.startedAt && previousStartedAt !== session.startedAt && state.lastStartedAt !== session.startedAt) {
+        showStartOverlay(session.startedAt);
+    }
 
     els.sessionCode.textContent = session.code;
     els.joinSessionCode.textContent = session.code;
@@ -143,7 +151,7 @@ function render(data) {
         )).join('')
         : '<li><strong>No bids yet</strong><span>--</span></li>';
 
-    const shouldDisable = state.pending || session.locked;
+    const shouldDisable = state.pending || session.locked || !session.started || state.startOverlayActive;
     els.memberActions.querySelectorAll('button').forEach((button) => {
         button.disabled = shouldDisable;
     });
@@ -151,6 +159,10 @@ function render(data) {
     els.adminActions.querySelectorAll('button').forEach((button) => {
         button.disabled = state.pending || session.locked;
     });
+    const startButton = els.adminActions.querySelector('[data-admin-action="start"]');
+    if (startButton) {
+        startButton.disabled = state.pending || session.started || session.locked;
+    }
     const lockButton = els.adminActions.querySelector('[data-admin-action="lock"]');
     if (lockButton) {
         lockButton.disabled = state.pending || session.locked;
@@ -161,6 +173,18 @@ function render(data) {
     } else {
         showOnly(els.joinView);
     }
+}
+
+function showStartOverlay(startedAt) {
+    state.lastStartedAt = startedAt;
+    state.startOverlayActive = true;
+    els.startOverlay.hidden = false;
+    window.clearTimeout(showStartOverlay.timer);
+    showStartOverlay.timer = window.setTimeout(() => {
+        state.startOverlayActive = false;
+        els.startOverlay.hidden = true;
+        render({});
+    }, 2200);
 }
 
 function escapeHtml(value) {
@@ -183,7 +207,7 @@ async function refresh() {
 }
 
 async function submitBid(amountDelta) {
-    if (state.pending || !state.participant || !state.session || state.session.locked) return;
+    if (state.pending || !state.participant || !state.session || state.session.locked || !state.session.started || state.startOverlayActive) return;
     const now = Date.now();
     if (now - state.lastBidAt < 900) return;
     state.lastBidAt = now;

@@ -29,9 +29,12 @@ $env:BASE_URL="http://127.0.0.1:8080"; npm run test:e2e
 - The admin URL contains a private `admin` token.
 - The share URL contains only `?session=CODE`.
 - Participants join with name and phone number.
+- Admin must press Start before members can bid.
+- Members see a large start symbol for a short moment, then bidding buttons are enabled.
 - Bid buttons add `1000`, `2000`, `5000`, or `10000` to the current auction amount.
 - A custom bid box accepts another increment.
 - Admin can call first time, second time, third time, then lock.
+- First/second/third time call messages clear automatically after 10 seconds.
 - Locking freezes bids and announces the latest bidder as the winner.
 
 ## Database
